@@ -67,3 +67,38 @@ Antes de marcar una funcionalidad como completada:
 - [Inicialización de Firebase](https://github.com/barc1023/MercadoVecino/blob/main/src/app/core/firebase.ts)
 - [Rutas de la aplicación](https://github.com/barc1023/MercadoVecino/blob/main/src/app/app.routes.ts)
 - [Componente raíz](https://github.com/barc1023/MercadoVecino/blob/main/src/app/app.component.ts)
+
+## Diagrama de arquitectura — estado revisado
+
+El diagrama distingue la estructura actual de la plantilla Ionic y el módulo que inicializa Firebase de la integración funcional prevista para Fase 2. Las líneas discontinuas representan trabajo pendiente, no funciones terminadas.
+
+```mermaid
+flowchart LR
+    subgraph APP["Aplicación Ionic + Angular"]
+        ROOT["AppComponent<br/>menú lateral"]
+        ROUTER["Angular Router<br/>app.routes.ts"]
+        PAGE["FolderPage<br/>página de plantilla"]
+        ROOT --> ROUTER --> PAGE
+    end
+
+    subgraph CONFIG["Configuración Firebase existente"]
+        ENV["environment.ts<br/>configuración local"]
+        MODULE["core/firebase.ts<br/>initializeApp, getAuth, getFirestore"]
+        ENV --> MODULE
+    end
+
+    subgraph FIREBASE["Servicios Firebase"]
+        AUTH["Firebase Authentication"]
+        DB["Cloud Firestore"]
+    end
+
+    MODULE --> AUTH
+    MODULE --> DB
+
+    SERVICE["Servicios de autenticación y datos<br/>(pendientes de implementar)"]
+    AUTH -.->|integración funcional pendiente| SERVICE
+    DB -.->|integración funcional pendiente| SERVICE
+    SERVICE -.->|pendiente de conectar| ROUTER
+```
+
+La configuración de Firebase está en [firebase.ts](https://github.com/barc1023/MercadoVecino/blob/main/src/app/core/firebase.ts); las rutas actuales están en [app.routes.ts](https://github.com/barc1023/MercadoVecino/blob/main/src/app/app.routes.ts), que todavía carga la página de plantilla. Actualizaremos el diagrama cuando se implementen y verifiquen los servicios y flujos de Fase 2.
