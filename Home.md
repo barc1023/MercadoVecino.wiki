@@ -4,7 +4,7 @@
 
 ## Documentos
 
-1. [[Manual técnico de la fase]]
+1. [[Manual técnico ]]
 2. [[Diagramas de secuencia]]
 3. Diccionario de datos actualizado — pendiente
 4. Reglas de seguridad de Firestore — pendiente
