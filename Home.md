@@ -4,18 +4,13 @@
 
 ## Documentos
 
-1. Manual técnico de la fase
-2. Diagramas de secuencia
-   - Inicio de sesión
-   - Creación de pedido
-3. Diccionario de datos actualizado
-4. Reglas de seguridad de Firestore
-5. Manual de usuario
-6. Catálogo de operaciones de datos
-7. Evidencia de gestión
-   - Jira: sprints 3–4
-   - GitHub: commits y pull requests
-
+1. [[Manual técnico de la fase]]
+2. [[Diagramas de secuencia]]
+3. Diccionario de datos actualizado — pendiente
+4. Reglas de seguridad de Firestore — pendiente
+5. Manual de usuario — pendiente
+6. Catálogo de operaciones de datos — pendiente
+7. Evidencia de gestión — pendiente
 ## Estado
 
 Los documentos se completarán conforme se implementen y verifiquen las funciones de Fase 2. La documentación describirá el comportamiento real, no funciones pendientes.
