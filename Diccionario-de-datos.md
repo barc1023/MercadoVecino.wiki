@@ -1,34 +1,56 @@
-# Diccionario de datos actualizado — Fase 2
+# Diccionario de datos — MercadoVecino, Fase 2
 
-> Borrador basado en las guías de Fase 1 y 2. Se debe validar y ajustar cuando los modelos, servicios y reglas de Firestore estén implementados.
+Este diccionario describe los campos usados por la implementación de `main`. Los tipos deben mantenerse alineados con los modelos y las reglas de Firestore del repositorio.
 
 ## Colección `users`
 
-El ID del documento corresponde al `uid` de Firebase Authentication.
+El ID del documento es el UID de Firebase Authentication. El perfil se crea al registrar al usuario.
 
-| Campo | Tipo propuesto | Obligatorio | Descripción |
+| Campo | Tipo | Obligatorio | Regla o descripción |
 |---|---|---:|---|
-| `uid` | string (ID del documento) | Sí | UID asignado por Firebase Authentication. Se usa como ID del documento `users/{uid}`. |
-| `full_name` | string | Sí | Nombre completo del usuario. |
-| `email` | string | Sí | Correo asociado a la cuenta. |
-| `role` | string / enum | Sí | Rol del usuario: `customer`, `merchant` o `admin`. |
-| `created_at` | pendiente de estandarizar | Sí | Fecha de creación del perfil. La guía muestra `Date.now()`; se debe decidir si el proyecto usará número de milisegundos o `Timestamp` de Firestore. |
+| `fullName` | string | Sí | Nombre completo, entre 2 y 80 caracteres. El usuario puede actualizar este campo. |
+| `email` | string | Sí | Correo asociado a la cuenta; al crear el perfil debe coincidir con el correo autenticado. |
+| `role` | string | Sí | Rol inicial `cliente`. El perfil no permite cambiar este campo mediante una actualización del usuario. |
+| `createdAt` | Firestore Timestamp | Sí | Fecha de creación, asignada con `serverTimestamp()`. |
 
 ## Colección `orders`
 
-| Campo | Tipo propuesto | Obligatorio | Descripción |
+Firestore genera el ID del documento. El modelo de la aplicación lo expone como `id`.
+
+| Campo | Tipo | Obligatorio | Regla o descripción |
 |---|---|---:|---|
-| `id` | string (ID del documento) | Sí | Identificador generado por Firestore; puede exponerse en el modelo de la aplicación. |
-| `owner_uid` | string (UID) | Sí | UID del usuario propietario del pedido. La guía de Fase 2 lo utiliza para filtrar pedidos y aplicar reglas. |
-| `customer_user_id` | string (UID/ref) | Pendiente de decisión | Campo del modelo de Fase 1 para identificar al cliente. Debe definirse si será el nombre canónico en lugar de `owner_uid` o si ambos tienen propósitos distintos. |
-| `store_id` | string (ID/ref) | Según el modelo final | Identificador de la tienda asociada al pedido. |
-| `status` | string / enum | Sí | Estado: `pending`, `preparing`, `on_the_way`, `delivered` o `cancelled`. Un pedido nuevo inicia en `pending`. |
-| `total` | number | Según el modelo final | Suma de los ítems del pedido; debe ser mayor o igual a cero. |
-| `created_at` | Firestore `Timestamp` | Sí | Fecha de creación. El ejemplo de Fase 2 utiliza `serverTimestamp()`. |
+| `id` | string (ID del documento) | Sí | Identificador generado por Firestore; no forma parte del documento guardado. |
+| `productName` | string | Sí | Nombre del producto, entre 2 y 80 caracteres. |
+| `quantity` | integer | Sí | Cantidad entre 1 y 99. |
+| `deliveryAddress` | string | Sí | Dirección de entrega, entre 8 y 180 caracteres. |
+| `notes` | string | Sí | Notas adicionales; puede estar vacío y admite hasta 300 caracteres. |
+| `ownerUid` | string (UID) | Sí | UID del cliente propietario. Debe corresponder al usuario autenticado que crea el pedido. |
+| `ownerName` | string | Sí | Nombre del propietario guardado con el pedido. |
+| `ownerEmail` | string | Sí | Correo del propietario; al crear el pedido debe coincidir con el correo autenticado. |
+| `status` | string / `OrderStatus` | Sí | Estado del pedido: `pending`, `preparing`, `on_the_way`, `delivered` o `cancelled`. Un pedido nuevo inicia en `pending`. |
+| `createdAt` | Firestore Timestamp | Sí | Fecha de creación asignada por el servidor. |
+| `updatedAt` | Firestore Timestamp | Sí | Fecha de la última actualización, asignada por el servidor. |
 
-## Decisiones pendientes de validar
+## Estados y cambios permitidos
 
-1. Elegir entre `owner_uid` y `customer_user_id` como campo canónico para identificar al cliente, y mantener coherentes el código, las consultas y las reglas.
-2. Estandarizar el tipo de `created_at` en `users` y `orders`.
-3. Confirmar qué campos de pedido serán obligatorios y si se almacenarán los ítems dentro del pedido o en una colección separada.
-4. Actualizar este documento cuando existan modelos y documentos reales en Firestore.
+- Creación: `pending`.
+- Comerciante: `pending` → `preparing` → `on_the_way` → `delivered`.
+- Cliente: puede cancelar su propio pedido solo si sigue en `pending`; la cancelación cambia el estado a `cancelled`.
+- No se permite borrar físicamente pedidos.
+
+## Datos de sesión local
+
+La sesión guardada en el dispositivo mediante Capacitor Preferences contiene `uid`, `fullName`, `email` y `role`. Es una caché local de la aplicación, no una colección de Firestore ni una fuente de autorización. Las reglas de Firebase siguen siendo la autoridad para el acceso a los datos.
+
+## Observaciones
+
+- El esquema implementado usa `ownerUid`, `fullName` y `createdAt` en camelCase; no usa los nombres `owner_uid`, `customer_user_id` o `created_at` del borrador anterior.
+- El modelo actual de pedido representa producto, cantidad, dirección y notas; no documenta relaciones con `stores`, `categories` u `order_items`.
+- Las reglas permiten que un usuario con rol `comerciante` consulte pedidos; la implementación actual no modela una relación entre comerciantes y tiendas.
+
+## Fuentes del repositorio
+
+- [Modelo de pedido](https://github.com/barc1023/MercadoVecino/blob/main/src/app/models/order.model.ts)
+- [Modelo de perfil y sesión](https://github.com/barc1023/MercadoVecino/blob/main/src/app/models/user-profile.model.ts)
+- [Servicio de pedidos](https://github.com/barc1023/MercadoVecino/blob/main/src/app/services/order.service.ts)
+- [Reglas de Firestore](https://github.com/barc1023/MercadoVecino/blob/main/firestore.rules)
