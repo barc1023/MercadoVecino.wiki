@@ -10,9 +10,9 @@ Las reglas de Firestore están definidas en el repositorio y deben ser la autori
 
 ## Documentación de Fase 2
 
-- [[Manual técnico de la fase]]
+- [[Manual técnico]]
 - [[Diagramas de secuencia]]
-- [[Diccionario de datos actualizado]]
+- [[Diccionario de datos]]
 - [[Reglas de seguridad de Firestore]]
 - [[Manual de usuario]]
 - [[Evidencia de gestión]]
