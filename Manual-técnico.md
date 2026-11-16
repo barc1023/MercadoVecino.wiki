@@ -1,104 +1,145 @@
-# Manual técnico — Fase 2
+# Manual técnico — MercadoVecino, Fase 2
 
-## 1. Propósito y alcance
+## 1. Propósito
 
-Este documento describe la arquitectura técnica actual de MercadoVecino y el trabajo previsto para la Fase 2: autenticación, perfil de usuario y operaciones de pedidos con Firebase.
-
-La documentación se actualizará conforme se implementen y prueben las funcionalidades. Una función se considerará terminada únicamente cuando exista en el código y se haya verificado en la aplicación.
+Este manual resume la arquitectura implementada en la rama `main`: autenticación, sesión, navegación por rol y gestión de pedidos mediante Firebase. La aplicación no tiene backend propio.
 
 ## 2. Tecnologías y arquitectura
 
-MercadoVecino es una aplicación móvil construida con Ionic, Angular y TypeScript. Utiliza componentes standalone y Capacitor. Firebase proporciona los servicios gestionados; el proyecto no contempla un servidor propio.
+El proyecto utiliza Ionic, Angular con componentes standalone, TypeScript y Capacitor. Firebase Authentication gestiona la identidad y Cloud Firestore almacena perfiles y pedidos.
 
-La conexión a Firebase se inicializa desde `src/app/core/firebase.ts`. En el estado revisado, ese módulo inicializa la aplicación Firebase y obtiene instancias de Authentication y Cloud Firestore usando el SDK modular de Firebase.
-
-La configuración del proyecto se importa desde `src/environments/environment.ts`. Los archivos de entorno reales se mantienen fuera del repositorio; se crean localmente a partir de las plantillas documentadas en el README.
-
-## 3. Estructura actual de la aplicación
-
-- `src/app/app.component.ts` y `src/app/app.component.html`: componente raíz y menú lateral de la plantilla Ionic.
-- `src/app/app.routes.ts`: rutas de la aplicación. Actualmente redirige a `folder/Inbox` y carga la página de carpeta.
-- `src/app/folder/`: página base generada por la plantilla.
-- `src/app/core/firebase.ts`: inicialización del SDK de Firebase.
-- `src/environments/`: plantillas de configuración y archivos locales ignorados por Git.
-
-La ruta de carpeta se carga de forma diferida mediante `loadComponent`.
-
-## 4. Estado de las funcionalidades de Fase 2
-
-En la rama de documentación revisada, la app todavía conserva la estructura inicial de Ionic. No se encontraron implementaciones de servicios de autenticación o datos, guards por rol, modelos de pedidos, operaciones CRUD ni reglas de Firestore en el repositorio.
-
-Por tanto, las siguientes capacidades son objetivos de Fase 2, no funcionalidades que este documento declare como terminadas:
-
-- Registro, inicio y cierre de sesión con Firebase Authentication.
-- Creación del perfil `users/{uid}` con nombre, correo y rol.
-- Protección de rutas según sesión y rol.
-- Creación, consulta, actualización y cancelación de pedidos en Firestore.
-- Reglas de seguridad probadas para proteger los datos por propietario y rol.
-
-## 5. Flujo técnico previsto
-
-Cuando se implemente la autenticación, la interfaz enviará las credenciales a un servicio de autenticación, que invocará Firebase Authentication. Tras registrar un usuario, la aplicación deberá crear su perfil en Firestore y resolver el acceso a las rutas de acuerdo con la sesión.
-
-Para los pedidos, la interfaz deberá solicitar las operaciones a un servicio de datos. Ese servicio se comunicará con Cloud Firestore; las reglas de seguridad de Firebase serán la autoridad final para permitir o rechazar cada operación.
-
-Los diagramas de secuencia de inicio de sesión y creación de pedido se documentarán en la página **Diagramas de secuencia** cuando los flujos estén implementados y verificados.
-
-## 6. Decisiones y criterios técnicos
-
-- No se incorpora un backend propio: la app utiliza servicios Firebase.
-- Los archivos reales de entorno no se versionan.
-- La configuración local se obtiene desde las plantillas de entorno y los valores del proyecto Firebase.
-- Las reglas de seguridad deben validarse en Firebase; la interfaz y los guards del cliente no sustituyen la autorización del servidor.
-- La documentación debe reflejar las rutas, servicios, modelos, colecciones y reglas que existan realmente en el repositorio.
-
-## 7. Verificación y mantenimiento
-
-Antes de marcar una funcionalidad como completada:
-
-1. Confirmar que el código correspondiente existe en el repositorio.
-2. Probar el flujo en la aplicación.
-3. Probar los permisos de Firestore con casos permitidos y denegados.
-4. Actualizar este manual y los diagramas para que coincidan con el comportamiento observado.
-
-## Referencias del repositorio
-
-- [README del proyecto](https://github.com/barc1023/MercadoVecino/blob/main/README.md)
-- [Inicialización de Firebase](https://github.com/barc1023/MercadoVecino/blob/main/src/app/core/firebase.ts)
-- [Rutas de la aplicación](https://github.com/barc1023/MercadoVecino/blob/main/src/app/app.routes.ts)
-- [Componente raíz](https://github.com/barc1023/MercadoVecino/blob/main/src/app/app.component.ts)
-
-## Diagrama de arquitectura — estado revisado
-
-El diagrama distingue la estructura actual de la plantilla Ionic y el módulo que inicializa Firebase de la integración funcional prevista para Fase 2. Las líneas discontinuas representan trabajo pendiente, no funciones terminadas.
+La aplicación inicializa Firebase en `src/app/core/firebase.ts`. Los archivos reales de entorno no se versionan; el repositorio contiene plantillas y los workflows preparan la configuración requerida para compilar.
 
 ```mermaid
 flowchart LR
-    subgraph APP["Aplicación Ionic + Angular"]
-        ROOT["AppComponent<br/>menú lateral"]
-        ROUTER["Angular Router<br/>app.routes.ts"]
-        PAGE["FolderPage<br/>página de plantilla"]
-        ROOT --> ROUTER --> PAGE
-    end
+    UI["Páginas Ionic/Angular"]
+    ROUTER["Angular Router"]
+    AUTH["AuthService"]
+    SESSION["SessionService"]
+    ORDER["OrderService"]
+    FA["Firebase Authentication"]
+    PREF["Capacitor Preferences"]
+    FS["Cloud Firestore"]
+    RULES["firestore.rules"]
 
-    subgraph CONFIG["Configuración Firebase existente"]
-        ENV["environment.ts<br/>configuración local"]
-        MODULE["core/firebase.ts<br/>initializeApp, getAuth, getFirestore"]
-        ENV --> MODULE
-    end
-
-    subgraph FIREBASE["Servicios Firebase"]
-        AUTH["Firebase Authentication"]
-        DB["Cloud Firestore"]
-    end
-
-    MODULE --> AUTH
-    MODULE --> DB
-
-    SERVICE["Servicios de autenticación y datos<br/>(pendientes de implementar)"]
-    AUTH -.->|integración funcional pendiente| SERVICE
-    DB -.->|integración funcional pendiente| SERVICE
-    SERVICE -.->|pendiente de conectar| ROUTER
+    UI --> ROUTER
+    UI --> AUTH
+    UI --> ORDER
+    AUTH --> FA
+    AUTH --> FS
+    AUTH --> SESSION
+    SESSION --> PREF
+    ORDER --> FS
+    FS --> RULES
 ```
 
-La configuración de Firebase está en [firebase.ts](https://github.com/barc1023/MercadoVecino/blob/main/src/app/core/firebase.ts); las rutas actuales están en [app.routes.ts](https://github.com/barc1023/MercadoVecino/blob/main/src/app/app.routes.ts), que todavía carga la página de plantilla. Actualizaremos el diagrama cuando se implementen y verifiquen los servicios y flujos de Fase 2.
+## 3. Organización principal del código
+
+- `src/app/pages/`: pantallas de registro, inicio, inicio de sesión, catálogo y pedidos.
+- `src/app/services/auth.service.ts`: registro, inicio/cierre de sesión, carga de perfil y recuperación de sesión.
+- `src/app/services/session.service.ts`: estado de sesión y persistencia local con Capacitor Preferences.
+- `src/app/services/order.service.ts`: operaciones y consultas de pedidos en Firestore.
+- `src/app/models/`: tipos de perfil, sesión, pedido y estados.
+- `src/app/guards/`: protección de rutas para usuarios autenticados, visitantes y roles.
+- `src/app/core/`: inicialización de Firebase y utilidades compartidas.
+- `firestore.rules`: autorización y validación de datos en Firestore.
+- `firestore.indexes.json`: índice compuesto para consultar pedidos del cliente por propietario y fecha.
+
+## 4. Autenticación y sesión
+
+`AuthService.register` crea la cuenta con Firebase Authentication y el perfil `users/{uid}` en Firestore. El perfil contiene `fullName`, `email`, `role` y `createdAt`; el registro asigna el rol inicial `cliente`.
+
+`AuthService.login` autentica con correo y contraseña, carga el perfil y guarda una sesión mínima. `SessionService` expone el estado de sesión y lo conserva con Capacitor Preferences. Al iniciar la aplicación, `initializeSession` espera a que Firebase resuelva el estado de autenticación y reconcilia el usuario con la sesión local. `logout` cierra la sesión de Firebase y limpia la sesión local.
+
+Los mensajes de error para la interfaz se centralizan en `src/app/core/error-message.ts`.
+
+## 5. Rutas y autorización en la aplicación
+
+Las rutas se declaran en `src/app/app.routes.ts` y cargan las páginas de forma diferida.
+
+- `guestGuard`: evita que una sesión activa vuelva a las pantallas de acceso o registro.
+- `authGuard`: requiere una sesión para entrar a rutas protegidas.
+- `roleGuard`: requiere sesión y uno de los roles permitidos para la ruta.
+- Rutas de pedidos del cliente: `/orders`, `/orders/new` y `/orders/:id`.
+- Gestión de pedidos del comerciante: `/manage-orders`.
+
+Los guards controlan la navegación de la interfaz; la autorización real de los datos se aplica en las reglas de Firestore.
+
+## 6. Modelo de datos implementado
+
+### `users/{uid}`
+
+El ID del documento es el UID de Firebase Authentication.
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `fullName` | string | Nombre del usuario. |
+| `email` | string | Correo asociado a la cuenta. |
+| `role` | string | Rol: `cliente` o `comerciante`. |
+| `createdAt` | Firestore Timestamp | Fecha de creación del perfil. |
+
+### `orders/{id}`
+
+Firestore genera el ID del documento.
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `productName` | string | Producto solicitado. |
+| `quantity` | integer | Cantidad solicitada. |
+| `deliveryAddress` | string | Dirección de entrega. |
+| `notes` | string | Notas adicionales; puede estar vacío. |
+| `ownerUid` | string | UID del cliente propietario. |
+| `ownerName` | string | Nombre del cliente asociado al pedido. |
+| `ownerEmail` | string | Correo del cliente asociado al pedido. |
+| `status` | string | Estado del pedido. |
+| `createdAt` | Firestore Timestamp | Fecha de creación. |
+| `updatedAt` | Firestore Timestamp | Fecha de última actualización. |
+
+Los estados definidos son `pending`, `preparing`, `on_the_way`, `delivered` y `cancelled`.
+
+## 7. Operaciones de pedidos
+
+`OrderService` implementa las operaciones siguientes:
+
+| Método | Función |
+|---|---|
+| `create` | Crea un pedido con propietario tomado de la sesión, estado inicial `pending` y marcas de tiempo del servidor. |
+| `customerOrders` | Escucha en tiempo real los pedidos del cliente, filtrando por `ownerUid` y ordenando por `createdAt` descendente. |
+| `merchantOrders` | Escucha en tiempo real los pedidos para la vista del comerciante. |
+| `orderById` | Observa en tiempo real un pedido por su ID. |
+| `updateStatus` | Avanza el estado siguiendo las transiciones permitidas. |
+| `cancel` | Cambia a `cancelled` un pedido que aún está `pending`. |
+
+El flujo permitido para el comerciante es `pending → preparing → on_the_way → delivered`. La cancelación es lógica: no elimina el documento. Las reglas deniegan el borrado físico de pedidos.
+
+## 8. Seguridad de Firestore
+
+`firestore.rules` aplica las restricciones en Firebase:
+
+- El perfil solo puede ser leído y creado por el usuario autenticado dueño de ese UID.
+- Al crear el perfil se valida que el correo corresponda al token autenticado y que el rol inicial sea `cliente`.
+- El usuario solo puede actualizar el nombre permitido en su perfil; no puede cambiar su rol mediante esa actualización.
+- Un cliente solo puede consultar pedidos propios y crear pedidos asociados a su UID.
+- Un comerciante con perfil de rol `comerciante` puede consultar pedidos y avanzar sus estados mediante las transiciones definidas.
+- El cliente puede cancelar un pedido propio solo mientras esté `pending`.
+- Las actualizaciones de pedidos están limitadas a `status` y `updatedAt`; el borrado físico está denegado.
+
+Las reglas, no los guards ni la visibilidad de botones, son la autoridad final de acceso. Los casos permitidos y denegados deben verificarse con el simulador de reglas o pruebas automatizadas.
+
+## 9. Compilación, integración y despliegue
+
+El proyecto usa pnpm. El workflow de integración continua ejecuta verificaciones en solicitudes de extracción y cambios a `main`. El workflow de Hosting se activa con cambios en `main`, prepara los archivos de entorno en el runner, compila la aplicación y despliega el contenido generado en `www` a Firebase Hosting.
+
+Los archivos reales de entorno y las credenciales de despliegue no deben incluirse en commits. El resultado de cada ejecución debe comprobarse en GitHub Actions antes de considerar validado el despliegue.
+
+## 10. Fuentes del repositorio
+
+- [Arquitectura y datos](https://github.com/barc1023/MercadoVecino/blob/main/docs/wiki/Arquitectura-y-datos.md)
+- [Reglas de Firestore](https://github.com/barc1023/MercadoVecino/blob/main/firestore.rules)
+- [Índices de Firestore](https://github.com/barc1023/MercadoVecino/blob/main/firestore.indexes.json)
+- [Servicio de autenticación](https://github.com/barc1023/MercadoVecino/blob/main/src/app/services/auth.service.ts)
+- [Servicio de sesión](https://github.com/barc1023/MercadoVecino/blob/main/src/app/services/session.service.ts)
+- [Servicio de pedidos](https://github.com/barc1023/MercadoVecino/blob/main/src/app/services/order.service.ts)
+- [Rutas y guards](https://github.com/barc1023/MercadoVecino/blob/main/src/app/app.routes.ts)
+- [Workflow de integración continua](https://github.com/barc1023/MercadoVecino/blob/main/.github/workflows/ci.yml)
+- [Workflow de Firebase Hosting](https://github.com/barc1023/MercadoVecino/blob/main/.github/workflows/deploy.yml)
