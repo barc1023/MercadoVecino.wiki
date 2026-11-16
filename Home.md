@@ -6,7 +6,7 @@
 
 1. [[Manual técnico ]]
 2. [[Diagramas de secuencia]]
-3. Diccionario de datos actualizado — pendiente
+3. [[Diccionario de datos]] - pendiente
 4. Reglas de seguridad de Firestore — pendiente
 5. Manual de usuario — pendiente
 6. Catálogo de operaciones de datos — pendiente
